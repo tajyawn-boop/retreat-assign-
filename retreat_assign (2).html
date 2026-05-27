@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수련회 배정 도우미 · 조 · 방 · 차량</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eff3f0; --bg-2: #e1e8e3; --card: #ffffff;
+    --ink: #28302b; --ink-soft: #5f6b63; --ink-faint: #95a09a;
+    --line: #d4ddd6; --green: #3c8a5e; --green-deep: #2d6a47;
+    --blue: #3f72a0; --amber: #d2962f; --red: #c4564e; --purple: #7a5f9c;
+    --shadow: rgba(30, 45, 35, 0.13);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Gowun Dodum', sans-serif; background: var(--bg);
+    color: var(--ink); line-height: 1.65; -webkit-tap-highlight-color: transparent;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(circle at 12% 6%, rgba(60,138,94,0.10), transparent 40%),
+      radial-gradient(circle at 90% 8%, rgba(63,114,160,0.09), transparent 40%);
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px 90px; position: relative; z-index: 1; }
+  header { text-align: center; padding: 42px 14px 16px; }
+  .badge {
+    display: inline-block; font-family: 'Jua', sans-serif;
+    background: var(--green); color: #fff; font-size: 0.88rem;
+    padding: 4px 16px; border-radius: 16px; margin-bottom: 10px;
+  }
+  h1 { font-family: 'Jua', sans-serif; font-size: 2.2rem; }
+  .theme { font-family: 'Jua', sans-serif; color: var(--green-deep); font-size: 0.92rem; margin-top: 2px; }
+  .tagline { color: var(--ink-soft); font-size: 0.92rem; margin-top: 4px; }
+
+  .tabs { display: flex; gap: 6px; justify-content: center; margin: 20px 0 20px; flex-wrap: wrap; }
+  .tab {
+    font-family: 'Jua', sans-serif; font-size: 0.93rem;
+    padding: 9px 18px; border: 2px solid var(--line); border-radius: 20px;
+    background: var(--card); color: var(--ink-soft); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { border-color: var(--green); }
+  .tab.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fade 0.3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .note {
+    background: var(--bg-2); border-radius: 10px; padding: 11px 15px;
+    margin-bottom: 16px; font-size: 0.86rem; color: var(--ink-soft);
+  }
+  .note b { color: var(--green-deep); }
+
+  /* 버튼 */
+  .btn {
+    font-family: 'Jua', sans-serif; font-size: 0.85rem;
+    padding: 8px 14px; border: 2px solid var(--line); border-radius: 9px;
+    background: var(--card); color: var(--ink); cursor: pointer;
+    transition: all 0.14s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn.danger { color: var(--red); border-color: var(--red); }
+  .btn.sm { font-size: 0.78rem; padding: 6px 11px; }
+
+  /* 학생 등록 */
+  .add-student {
+    background: var(--card); border: 2px solid var(--line);
+    border-radius: 13px; padding: 16px; margin-bottom: 16px;
+    box-shadow: 0 3px 9px var(--shadow);
+  }
+  .as-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+  .as-row input, .as-row select {
+    font-family: 'Gowun Dodum', sans-serif; font-size: 0.9rem;
+    border: 2px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; background: var(--bg); color: var(--ink);
+  }
+  .as-row input:focus, .as-row select:focus { outline: none; border-color: var(--green); }
+  .as-name { width: 110px; }
+  .as-grade { width: 90px; }
+  .as-trait { flex: 1; min-width: 140px; }
+  .add-st-btn {
+    font-family: 'Jua', sans-serif; font-size: 0.88rem;
+    padding: 8px 16px; border: none; border-radius: 8px;
+    background: var(--green); color: #fff; cursor: pointer;
+  }
+
+  /* 학생 카드 */
+  .student-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .student-card {
+    background: var(--card); border: 2px solid var(--line);
+    border-radius: 11px; padding: 12px 13px;
+  }
+  .sc-top { display: flex; align-items: center; gap: 7px; }
+  .sc-name { font-family: 'Jua', sans-serif; font-size: 1.05rem; }
+  .sc-grade { font-size: 0.78rem; color: var(--ink-soft); }
+  .sc-spacer { flex: 1; }
+  .sc-x { background: none; border: none; color: var(--ink-faint); cursor: pointer; font-size: 0.85rem; }
+  .sc-x:hover { color: var(--red); }
+  .sc-trait {
+    font-size: 0.82rem; color: var(--ink-soft); margin-top: 5px;
+    background: var(--bg-2); border-radius: 7px; padding: 4px 9px;
+  }
+  .sc-rel { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .rel-line { font-size: 0.78rem; display: flex; align-items: center; gap: 4px; }
+  .rel-line.keep { color: var(--green-deep); }
+  .rel-line.apart { color: var(--red); }
+  .sc-rel-edit {
+    font-size: 0.76rem; color: var(--blue); cursor: pointer;
+    margin-top: 5px; display: inline-block;
+  }
+
+  /* 배정 보드 */
+  .assign-toolbar {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .assign-toolbar .spacer { flex: 1; }
+  .group-board {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .group-col {
+    background: var(--card); border: 2px solid var(--line);
+    border-radius: 12px; padding: 12px;
+  }
+  .group-col.warn { border-color: var(--red); }
+  .gc-head {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  }
+  .gc-name {
+    font-family: 'Jua', sans-serif; font-size: 1rem; flex: 1;
+    background: none; border: none; border-bottom: 1.5px dashed var(--line);
+    color: var(--ink); padding: 2px 2px;
+  }
+  .gc-name:focus { outline: none; border-bottom-color: var(--green); }
+  .gc-count {
+    font-size: 0.76rem; color: var(--ink-faint);
+    background: var(--bg-2); padding: 1px 8px; border-radius: 8px;
+  }
+  .gc-x { background: none; border: none; color: var(--ink-faint); cursor: pointer; font-size: 0.8rem; }
+  .gc-warn-msg {
+    font-size: 0.76rem; color: var(--red); margin-bottom: 6px;
+    background: #f7e6e4; border-radius: 6px; padding: 4px 8px;
+  }
+  .member {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border-radius: 7px; padding: 6px 8px;
+    margin-bottom: 5px; font-size: 0.86rem;
+  }
+  .member .m-name { flex: 1; }
+  .member .m-trait { font-size: 0.72rem; color: var(--ink-faint); }
+  .member .m-move {
+    background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 6px; cursor: pointer; font-size: 0.72rem;
+    padding: 2px 6px; color: var(--ink-soft);
+  }
+  .member .m-move:hover { border-color: var(--green); color: var(--green); }
+  .member.conflict { background: #f7e6e4; }
+  .member.conflict .m-name { color: var(--red); font-weight: 700; }
+
+  /* 미배정 풀 */
+  .unassigned {
+    background: var(--bg-2); border: 2px dashed var(--line);
+    border-radius: 12px; padding: 12px; margin-bottom: 14px;
+  }
+  .unassigned .ua-head {
+    font-family: 'Jua', sans-serif; font-size: 0.92rem; margin-bottom: 8px;
+  }
+  .ua-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ua-chip {
+    background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 14px; padding: 4px 11px; font-size: 0.83rem;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .ua-chip:hover { border-color: var(--green); }
+  .ua-chip.selected { background: var(--green); color: #fff; border-color: var(--green); }
+
+  .place-into {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px;
+    padding-top: 9px; border-top: 1px dashed var(--line);
+  }
+  .place-into .pi-label { font-size: 0.8rem; color: var(--ink-soft); width: 100%; }
+
+  .empty { text-align: center; padding: 36px 20px; color: var(--ink-faint); }
+  .empty .big { font-size: 2.2rem; margin-bottom: 6px; }
+
+  /* 모달 */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(25,35,28,0.55);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 18px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 15px; padding: 20px;
+    max-width: 400px; width: 100%; max-height: 86vh; overflow-y: auto;
+  }
+  .modal h3 { font-family: 'Jua', sans-serif; font-size: 1.15rem; margin-bottom: 4px; }
+  .modal .modal-sub { font-size: 0.84rem; color: var(--ink-soft); margin-bottom: 14px; }
+  .rel-section { margin-bottom: 14px; }
+  .rel-section h4 {
+    font-size: 0.86rem; margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+  }
+  .rel-section.keep h4 { color: var(--green-deep); }
+  .rel-section.apart h4 { color: var(--red); }
+  .rel-pick { display: flex; gap: 5px; flex-wrap: wrap; }
+  .rel-pick-chip {
+    font-size: 0.8rem; padding: 4px 10px; border-radius: 12px;
+    border: 1.5px solid var(--line); background: var(--bg);
+    cursor: pointer; transition: all 0.13s;
+  }
+  .rel-pick-chip.on-keep { background: var(--green); color: #fff; border-color: var(--green); }
+  .rel-pick-chip.on-apart { background: var(--red); color: #fff; border-color: var(--red); }
+  .modal-actions { display: flex; gap: 7px; justify-content: flex-end; margin-top: 10px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: var(--ink); color: #fff; font-family: 'Jua', sans-serif;
+    font-size: 0.92rem; padding: 11px 24px; border-radius: 22px; z-index: 200;
+    transition: transform 0.32s cubic-bezier(0.2,0,0.2,1);
+    box-shadow: 0 8px 20px var(--shadow);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  footer {
+    text-align: center; margin-top: 34px; padding-top: 18px;
+    border-top: 2px dashed var(--line); color: var(--ink-faint);
+    font-family: 'Jua', sans-serif; font-size: 0.84rem;
+  }
+  @media (max-width: 600px) {
+    h1 { font-size: 1.85rem; }
+    .student-grid, .group-board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">조 · 방 · 차량 배정</div>
+    <h1>수련회 배정 도우미</h1>
+    <div class="theme">하나님 나라, 하나님의 방식으로</div>
+    <p class="tagline">학생을 한 번 등록하고, 조·방·차량에 배정해요</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="students">학생 명단</button>
+    <button class="tab" data-panel="group">조 편성</button>
+    <button class="tab" data-panel="room">방 배치</button>
+    <button class="tab" data-panel="car">차량 배차</button>
+  </div>
+
+  <!-- 학생 명단 -->
+  <div class="panel active" id="panel-students">
+    <div class="note">
+      먼저 학생을 등록하세요. <b>성격 메모</b>와 <b>관계(함께 두면 좋은 / 떼어놔야 할 사이)</b>를
+      적어두면, 조·방·차량을 배정할 때 도구가 참고 정보와 경고를 보여줘요.
+    </div>
+    <div class="add-student">
+      <div class="as-row">
+        <input type="text" class="as-name" id="st-name" placeholder="이름">
+        <input type="text" class="as-grade" id="st-grade" placeholder="학년/반">
+        <select id="st-gender">
+          <option value="">성별</option>
+          <option value="남">남</option>
+          <option value="여">여</option>
+        </select>
+        <input type="text" class="as-trait" id="st-trait" placeholder="성격·특징 메모 (예: 활발함, 새신자)">
+        <button class="add-st-btn" onclick="addStudent()">+ 학생 추가</button>
+      </div>
+    </div>
+    <div class="student-grid" id="student-grid"></div>
+  </div>
+
+  <!-- 조 편성 -->
+  <div class="panel" id="panel-group">
+    <div class="note">
+      조를 만들고, 미배정 학생을 골라 조에 넣으세요. <b>떼어놔야 할 사이</b>의 두 학생이
+      같은 조에 들어가면 빨갛게 경고해줘요.
+    </div>
+    <div class="assign-toolbar">
+      <button class="btn green" onclick="addGroup('group')">+ 조 추가</button>
+      <div class="spacer"></div>
+      <button class="btn sm" onclick="window.print()">🖨️ 인쇄</button>
+    </div>
+    <div id="group-unassigned"></div>
+    <div class="group-board" id="group-board"></div>
+  </div>
+
+  <!-- 방 배치 -->
+  <div class="panel" id="panel-room">
+    <div class="note">
+      숙소 방을 만들고 학생을 배치하세요. 떼어놔야 할 사이가 같은 방에 들어가면 경고해줘요.
+      성별이 섞이면 방 이름 아래 표시돼요.
+    </div>
+    <div class="assign-toolbar">
+      <button class="btn green" onclick="addGroup('room')">+ 방 추가</button>
+      <div class="spacer"></div>
+      <button class="btn sm" onclick="window.print()">🖨️ 인쇄</button>
+    </div>
+    <div id="room-unassigned"></div>
+    <div class="group-board" id="room-board"></div>
+  </div>
+
+  <!-- 차량 배차 -->
+  <div class="panel" id="panel-car">
+    <div class="note">
+      차량을 만들고 좌석 수를 정한 뒤 학생을 배정하세요. 정원을 넘으면 경고해줘요.
+    </div>
+    <div class="assign-toolbar">
+      <button class="btn green" onclick="addCar()">+ 차량 추가</button>
+      <div class="spacer"></div>
+      <button class="btn sm" onclick="window.print()">🖨️ 인쇄</button>
+    </div>
+    <div id="car-unassigned"></div>
+    <div class="group-board" id="car-board"></div>
+  </div>
+
+  <footer>수련회 배정 도우미 — 하나님 나라, 하나님의 방식으로</footer>
+</div>
+
+<!-- 관계 편집 모달 -->
+<div class="modal-bg" id="rel-modal">
+  <div class="modal">
+    <h3 id="rel-modal-name">관계 설정</h3>
+    <div class="modal-sub">이 학생과 다른 학생의 관계를 표시하세요.</div>
+    <div class="rel-section keep">
+      <h4>💚 함께 두면 좋은 사이</h4>
+      <div class="rel-pick" id="rel-keep-pick"></div>
+    </div>
+    <div class="rel-section apart">
+      <h4>⚠️ 떼어놔야 할 사이</h4>
+      <div class="rel-pick" id="rel-apart-pick"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeRelModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// 데이터
+// ============================================
+const STORE = 'retreat_assign';
+let data = load();
+// data = { students:[{id,name,grade,gender,trait,keep:[ids],apart:[ids]}],
+//          groups:{group:[{id,name,members:[ids]}], room:[...], car:[{id,name,members,capacity}]} }
+
+function load() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE));
+    if (v && v.students) return v;
+  } catch (e) {}
+  return { students: [], groups: { group: [], room: [], car: [] } };
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) {}
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2100);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(p) { return p + Date.now() + Math.floor(Math.random() * 9999); }
+function findStudent(id) { return data.students.find(s => s.id === id); }
+
+// ============================================
+// 탭
+// ============================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+    renderAll();
+  });
+});
+
+// ============================================
+// 학생 등록
+// ============================================
+function addStudent() {
+  const name = document.getElementById('st-name').value.trim();
+  if (!name) { toast('이름을 입력해주세요'); return; }
+  data.students.push({
+    id: uid('s'),
+    name,
+    grade: document.getElementById('st-grade').value.trim(),
+    gender: document.getElementById('st-gender').value,
+    trait: document.getElementById('st-trait').value.trim(),
+    keep: [], apart: []
+  });
+  save();
+  document.getElementById('st-name').value = '';
+  document.getElementById('st-grade').value = '';
+  document.getElementById('st-gender').value = '';
+  document.getElementById('st-trait').value = '';
+  renderAll();
+  toast('학생을 추가했어요');
+}
+document.getElementById('st-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addStudent();
+});
+
+function removeStudent(id) {
+  const s = findStudent(id);
+  if (!s) return;
+  if (!confirm(s.name + ' 학생을 삭제할까요? 모든 배정에서도 빠집니다.')) return;
+  data.students = data.students.filter(x => x.id !== id);
+  // 관계·배정에서 제거
+  data.students.forEach(o => {
+    o.keep = o.keep.filter(k => k !== id);
+    o.apart = o.apart.filter(a => a !== id);
+  });
+  ['group', 'room', 'car'].forEach(type => {
+    data.groups[type].forEach(g => { g.members = g.members.filter(m => m !== id); });
+  });
+  save();
+  renderAll();
+  toast('학생을 삭제했어요');
+}
+
+function renderStudents() {
+  const grid = document.getElementById('student-grid');
+  if (data.students.length === 0) {
+    grid.innerHTML = '<div class="empty"><div class="big">👥</div>아직 등록된 학생이 없어요.<br>위에서 학생을 추가해보세요.</div>';
+    return;
+  }
+  grid.innerHTML = data.students.map(s => {
+    const keepNames = s.keep.map(id => { const o = findStudent(id); return o ? o.name : ''; }).filter(Boolean);
+    const apartNames = s.apart.map(id => { const o = findStudent(id); return o ? o.name : ''; }).filter(Boolean);
+    return `
+      <div class="student-card">
+        <div class="sc-top">
+          <span class="sc-name">${esc(s.name)}</span>
+          <span class="sc-grade">${esc(s.grade)}${s.gender ? ' · ' + esc(s.gender) : ''}</span>
+          <span class="sc-spacer"></span>
+          <button class="sc-x" onclick="removeStudent('${s.id}')">✕</button>
+        </div>
+        ${s.trait ? `<div class="sc-trait">${esc(s.trait)}</div>` : ''}
+        ${keepNames.length ? `<div class="sc-rel"><div class="rel-line keep">💚 함께: ${keepNames.map(esc).join(', ')}</div></div>` : ''}
+        ${apartNames.length ? `<div class="sc-rel"><div class="rel-line apart">⚠️ 분리: ${apartNames.map(esc).join(', ')}</div></div>` : ''}
+        <span class="sc-rel-edit" onclick="openRelModal('${s.id}')">＋ 관계 설정</span>
+      </div>`;
+  }).join('');
+}
+
+// ============================================
+// 관계 모달
+// ============================================
+let relTargetId = null;
+function openRelModal(id) {
+  relTargetId = id;
+  const s = findStudent(id);
+  if (!s) return;
+  document.getElementById('rel-modal-name').textContent = s.name + ' 관계 설정';
+  const others = data.students.filter(o => o.id !== id);
+
+  const keepPick = document.getElementById('rel-keep-pick');
+  const apartPick = document.getElementById('rel-apart-pick');
+  if (others.length === 0) {
+    keepPick.innerHTML = apartPick.innerHTML = '<span style="font-size:0.8rem;color:#999">다른 학생을 먼저 등록하세요</span>';
+  } else {
+    keepPick.innerHTML = others.map(o =>
+      `<span class="rel-pick-chip ${s.keep.includes(o.id) ? 'on-keep' : ''}"
+        onclick="toggleRel('keep','${o.id}')">${esc(o.name)}</span>`).join('');
+    apartPick.innerHTML = others.map(o =>
+      `<span class="rel-pick-chip ${s.apart.includes(o.id) ? 'on-apart' : ''}"
+        onclick="toggleRel('apart','${o.id}')">${esc(o.name)}</span>`).join('');
+  }
+  document.getElementById('rel-modal').classList.add('show');
+}
+function closeRelModal() {
+  document.getElementById('rel-modal').classList.remove('show');
+  relTargetId = null;
+  renderAll();
+}
+function toggleRel(type, otherId) {
+  const s = findStudent(relTargetId);
+  const o = findStudent(otherId);
+  if (!s || !o) return;
+  const other = type === 'keep' ? 'apart' : 'keep';
+  // 양방향으로 기록
+  if (s[type].includes(otherId)) {
+    s[type] = s[type].filter(x => x !== otherId);
+    o[type] = o[type].filter(x => x !== relTargetId);
+  } else {
+    s[type].push(otherId);
+    o[type].push(relTargetId);
+    // 반대 관계에 있었다면 제거
+    s[other] = s[other].filter(x => x !== otherId);
+    o[other] = o[other].filter(x => x !== relTargetId);
+  }
+  save();
+  openRelModal(relTargetId); // 모달 새로고침
+}
+
+// ============================================
+// 그룹 (조/방/차) 공통
+// ============================================
+function addGroup(type) {
+  const labels = { group: '조', room: '방' };
+  const arr = data.groups[type];
+  arr.push({ id: uid(type), name: (labels[type] || '') + (arr.length + 1), members: [] });
+  save();
+  renderAll();
+}
+function addCar() {
+  const arr = data.groups.car;
+  const cap = parseInt(prompt('이 차량의 좌석 수(정원)를 입력하세요:', '9'), 10);
+  arr.push({
+    id: uid('car'),
+    name: (arr.length + 1) + '호차',
+    members: [],
+    capacity: (cap > 0 ? cap : 9)
+  });
+  save();
+  renderAll();
+}
+function removeGroup(type, gid) {
+  if (!confirm('이 칸을 삭제할까요? 배정된 학생은 미배정으로 돌아갑니다.')) return;
+  data.groups[type] = data.groups[type].filter(g => g.id !== gid);
+  save();
+  renderAll();
+}
+function renameGroup(type, gid, name) {
+  const g = data.groups[type].find(x => x.id === gid);
+  if (g) { g.name = name; save(); }
+}
+
+// 미배정 학생 = 전체 - 그 type에 배정된 학생
+function getUnassigned(type) {
+  const assigned = new Set();
+  data.groups[type].forEach(g => g.members.forEach(m => assigned.add(m)));
+  return data.students.filter(s => !assigned.has(s.id));
+}
+
+// 선택된 미배정 학생
+let selectedUnassigned = { group: null, room: null, car: null };
+
+function selectUnassigned(type, sid) {
+  selectedUnassigned[type] = selectedUnassigned[type] === sid ? null : sid;
+  renderAll();
+}
+function placeStudent(type, gid) {
+  const sid = selectedUnassigned[type];
+  if (!sid) { toast('먼저 학생을 선택하세요'); return; }
+  const g = data.groups[type].find(x => x.id === gid);
+  if (!g) return;
+  // 차량 정원 체크
+  if (type === 'car' && g.members.length >= g.capacity) {
+    toast(g.name + '은(는) 정원이 찼어요');
+    return;
+  }
+  g.members.push(sid);
+  selectedUnassigned[type] = null;
+  save();
+  renderAll();
+}
+function moveOut(type, gid, sid) {
+  const g = data.groups[type].find(x => x.id === gid);
+  if (!g) return;
+  g.members = g.members.filter(m => m !== sid);
+  save();
+  renderAll();
+}
+
+// 한 그룹 안의 '분리해야 할' 충돌 쌍 찾기
+function findConflicts(memberIds) {
+  const conflictSet = new Set();
+  for (let i = 0; i < memberIds.length; i++) {
+    const s = findStudent(memberIds[i]);
+    if (!s) continue;
+    for (let j = i + 1; j < memberIds.length; j++) {
+      if (s.apart.includes(memberIds[j])) {
+        conflictSet.add(memberIds[i]);
+        conflictSet.add(memberIds[j]);
+      }
+    }
+  }
+  return conflictSet;
+}
+
+function renderBoard(type) {
+  const boardEl = document.getElementById(type + '-board');
+  const unEl = document.getElementById(type + '-unassigned');
+  const groups = data.groups[type];
+
+  // 미배정 풀
+  const unassigned = getUnassigned(type);
+  const sel = selectedUnassigned[type];
+  if (unassigned.length > 0) {
+    unEl.innerHTML = `
+      <div class="unassigned">
+        <div class="ua-head">미배정 학생 ${unassigned.length}명 — 학생을 누른 뒤, 아래 칸의 \u2018여기에 넣기\u2019를 누르세요</div>
+        <div class="ua-chips">
+          ${unassigned.map(s => `
+            <span class="ua-chip ${sel === s.id ? 'selected' : ''}"
+              onclick="selectUnassigned('${type}','${s.id}')">
+              ${esc(s.name)}${s.gender ? ' (' + esc(s.gender) + ')' : ''}
+            </span>`).join('')}
+        </div>
+      </div>`;
+  } else {
+    unEl.innerHTML = data.students.length > 0
+      ? '<div class="unassigned"><div class="ua-head">✓ 모든 학생이 배정되었어요</div></div>'
+      : '<div class="unassigned"><div class="ua-head">학생 명단 탭에서 학생을 먼저 등록하세요</div></div>';
+  }
+
+  // 그룹 보드
+  if (groups.length === 0) {
+    boardEl.innerHTML = '<div class="empty"><div class="big">📦</div>위 \u2018+ 추가\u2019 버튼으로 칸을 만들어보세요.</div>';
+    return;
+  }
+  boardEl.innerHTML = groups.map(g => {
+    const conflicts = findConflicts(g.members);
+    const hasConflict = conflicts.size > 0;
+    // 성별 혼합 체크 (방 배치용)
+    let genderNote = '';
+    if (type === 'room') {
+      const genders = new Set(g.members.map(m => { const s = findStudent(m); return s ? s.gender : ''; }).filter(Boolean));
+      if (genders.size > 1) genderNote = '<div class="gc-warn-msg">남녀가 같은 방에 배정되어 있어요</div>';
+    }
+    const capInfo = type === 'car' ? ` / ${g.capacity}석` : '';
+    const overCap = type === 'car' && g.members.length > g.capacity;
+
+    const membersHtml = g.members.length > 0
+      ? g.members.map(mid => {
+          const s = findStudent(mid);
+          if (!s) return '';
+          const isConflict = conflicts.has(mid);
+          return `
+            <div class="member ${isConflict ? 'conflict' : ''}">
+              <span class="m-name">${esc(s.name)}</span>
+              ${s.trait ? `<span class="m-trait">${esc(s.trait.slice(0, 10))}</span>` : ''}
+              <button class="m-move" onclick="moveOut('${type}','${g.id}','${mid}')">빼기</button>
+            </div>`;
+        }).join('')
+      : '<div style="font-size:0.8rem;color:var(--ink-faint);padding:6px 2px;">아직 배정된 학생이 없어요</div>';
+
+    return `
+      <div class="group-col ${hasConflict || overCap ? 'warn' : ''}">
+        <div class="gc-head">
+          <input class="gc-name" value="${esc(g.name)}"
+            onchange="renameGroup('${type}','${g.id}',this.value)">
+          <span class="gc-count">${g.members.length}명${capInfo}</span>
+          <button class="gc-x" onclick="removeGroup('${type}','${g.id}')">✕</button>
+        </div>
+        ${hasConflict ? '<div class="gc-warn-msg">⚠️ 떼어놔야 할 학생이 같이 있어요 (빨간 이름)</div>' : ''}
+        ${overCap ? '<div class="gc-warn-msg">⚠️ 정원을 초과했어요</div>' : ''}
+        ${genderNote}
+        ${membersHtml}
+        <div class="place-into">
+          ${sel ? `<button class="btn green sm" onclick="placeStudent('${type}','${g.id}')">＋ 여기에 넣기</button>`
+                : '<span class="pi-label">학생을 먼저 선택하면 여기에 \u2018넣기\u2019 버튼이 나와요</span>'}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ============================================
+// 전체 렌더
+// ============================================
+function renderAll() {
+  renderStudents();
+  renderBoard('group');
+  renderBoard('room');
+  renderBoard('car');
+}
+
+renderAll();
+</script>
+</body>
+</html>
